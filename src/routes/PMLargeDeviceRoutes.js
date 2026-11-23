@@ -19,5 +19,7 @@ router.post("/approvePMChecklist",PMLargeDevice.approvePMChecklist);
 //Approval Checkpoint Screen
 router.get("/getPMExecutionCheckPointHistory",PMLargeDevice.getPMExecutionCheckPointHistory);
 router.put("/updatePMExecutionCheckPointHistory",PMLargeDevice.updatePMExecutionCheckPointHistory);
+router.get("/getChecklistsWaitingForApproval",PMLargeDevice.getChecklistsWaitingForApproval);
+router.get("/getApprovedChecklists",PMLargeDevice.getApprovedChecklists);
 
 module.exports = router;

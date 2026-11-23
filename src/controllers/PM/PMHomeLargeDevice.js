@@ -533,7 +533,127 @@ const updatePMExecutionCheckPointHistory = async (req, res) => {
     }
 };
 
+//get waiting for approval checklists
+const getChecklistsWaitingForApproval = async (req, res) => {
+  try {
+    const request = new sql.Request();
 
+    const result = await request.query(`
+      SELECT
+        M.UID,
+        M.CheckListID,
+        M.EquipmentID,
+        E.EquipmentName,
+        M.CheckListInstanceID,
+        M.CheckListName,
+        M.CheckListDesc,
+        M.PMStatus,
+        M.PMExecutionStatus,
+
+        CASE 
+          WHEN M.PMExecutionStatus = 6 THEN 'Waiting for Approval'
+          WHEN M.PMExecutionStatus = 7 THEN 'Waiting for Approval (NOK)'
+          ELSE 'Unknown Status'
+        END AS PMExecutionStatusDefinition,
+
+        M.ExecutedStartTime,
+        M.ExecutedBy,
+        M.ExecutedEndTime,
+        M.ExecutedByRemark,
+        M.ApprovedBy,
+        M.ApprovedTime,
+        M.ApprovedByRemark
+
+      FROM Maint_Execute_PMChecklist_History M
+
+      LEFT JOIN Config_Equipment E
+        ON M.EquipmentID = E.EquipmentID
+
+      WHERE M.PMExecutionStatus IN (6, 7)
+
+      ORDER BY M.UID DESC
+    `);
+
+    return successResponse(
+      res,
+      result.recordset,
+      "PM checklists waiting for approval fetched successfully"
+    );
+
+  } catch (error) {
+    console.error(
+      "Error fetching PM checklists waiting for approval:",
+      error
+    );
+
+    return errorResponse(
+      res,
+      error.message,
+      500
+    );
+  }
+};
+
+
+//get Approved checklist
+const getApprovedChecklists = async (req, res) =>  {
+  try {
+    const request = new sql.Request();
+
+    const result = await request.query(`
+      SELECT
+        M.UID,
+        M.CheckListID,
+        M.EquipmentID,
+        E.EquipmentName,
+        M.CheckListInstanceID,
+        M.CheckListName,
+        M.CheckListDesc,
+        M.PMStatus,
+        M.PMExecutionStatus,
+
+        CASE 
+          WHEN M.PMExecutionStatus = 8 THEN 'Approved'
+          ELSE 'Unknown Status'
+        END AS PMExecutionStatusDefinition,
+
+        M.ExecutedStartTime,
+        M.ExecutedBy,
+        M.ExecutedEndTime,
+        M.ExecutedByRemark,
+        M.ApprovedBy,
+        M.ApprovedTime,
+        M.ApprovedByRemark
+
+      FROM Maint_Execute_PMChecklist_History M
+
+      LEFT JOIN Config_Equipment E
+        ON M.EquipmentID = E.EquipmentID
+
+      WHERE M.PMExecutionStatus = 8
+
+      ORDER BY M.UID DESC
+    `);
+
+    return successResponse(
+      res,
+      result.recordset,
+      "Approved PM checklists fetched successfully"
+    );
+
+  } catch (error) {
+    console.error(
+      "Error fetching approved PM checklists:",
+      error
+    );
+
+    return errorResponse(
+      res,
+      error.message,
+      500
+    );
+  }
+};
 module.exports = {
   getExecutionChecklist,
   startPMChecklistExecution,
@@ -543,6 +663,8 @@ module.exports = {
   getPMChecklistHistory,
   approvePMChecklist,
   getPMExecutionCheckPointHistory,
-  updatePMExecutionCheckPointHistory
+  updatePMExecutionCheckPointHistory,
+    getChecklistsWaitingForApproval,
+    getApprovedChecklists
 
 };
