@@ -2347,36 +2347,85 @@ const getMaterialStatus = async (partID) => {
     return result.recordset;
 }
 
+// const getValidatedMaterials = async () => {
+
+//         const result =
+//             await new sql.Request().query(`
+//                 SELECT
+//                     MR.EDINumber,
+//                     MR.BatchID,
+//                     MR.Status,
+//                     V.VendorName,
+//                     CP.PartID,
+//                     CP.PartDesc AS PartName,
+//                     MR.ValidatedQty
+//                 FROM Material_Receiving MR
+//                 INNER JOIN Config_Vendor V
+//                     ON MR.VendorID = V.VendorID
+//                 INNER JOIN Config_PartVariant CP
+//                     ON MR.PartID = CP.PartID
+//                 WHERE MR.Status = 3
+//                  AND NOT EXISTS (
+//                 SELECT 1
+//                 FROM QA_Execute_IQC_AuditList AL
+//                 WHERE AL.PartID = CP.PartID
+//                   AND AL.Status IN (1, 2)
+//           )
+//                 ORDER BY MR.EDINumber
+//             `);
+
+//         return result.recordset;
+
+// }
+
 const getValidatedMaterials = async () => {
 
-        const result =
-            await new sql.Request().query(`
-                SELECT
-                    MR.EDINumber,
-                    MR.BatchID,
-                    MR.Status,
-                    V.VendorName,
-                    CP.PartID,
-                    CP.PartDesc AS PartName,
-                    MR.ValidatedQty
-                FROM Material_Receiving MR
-                INNER JOIN Config_Vendor V
-                    ON MR.VendorID = V.VendorID
-                INNER JOIN Config_PartVariant CP
-                    ON MR.PartID = CP.PartID
-                WHERE MR.Status = 3
-                 AND NOT EXISTS (
+    const result = await new sql.Request().query(`
+        SELECT
+            MR.EDINumber,
+            MR.BatchID,
+            MR.Status,
+            V.VendorName,
+            CP.PartID,
+            CP.PartDesc AS PartName,
+            MR.ValidatedQty
+        FROM Material_Receiving MR
+        INNER JOIN Config_Vendor V
+            ON MR.VendorID = V.VendorID
+        INNER JOIN Config_PartVariant CP
+            ON MR.PartID = CP.PartID
+        WHERE MR.Status = 3
+          AND NOT EXISTS (
                 SELECT 1
                 FROM QA_Execute_IQC_AuditList AL
                 WHERE AL.PartID = CP.PartID
-                  AND AL.Status IN (1, 2)
+                  AND AL.Status = 1
           )
-                ORDER BY MR.EDINumber
-            `);
+        ORDER BY MR.EDINumber
+    `);
 
-        return result.recordset;
+    return result.recordset;
+};
 
-}
+
+const commitValidatedMaterial = async (batchId, partId) => {
+
+    const request = new sql.Request();
+
+    request.input("BatchID", batchId);
+    request.input("PartID", partId);
+
+    const result = await request.query(`
+        UPDATE QA_Execute_IQC_AuditList
+        SET Status = 8
+        WHERE BatchID = @BatchID
+          AND PartID = @PartID
+          AND Status = 1
+    `);
+
+    return result.rowsAffected[0];
+};
+
 
 const bypassMaterial = async (
     ediNumber,
@@ -5862,6 +5911,7 @@ module.exports = {
     validateQuantity,
     getMaterialStatus,
     getValidatedMaterials,
+    commitValidatedMaterial,
     bypassMaterial,
     sampleCollection,
     getIQCHoldList,

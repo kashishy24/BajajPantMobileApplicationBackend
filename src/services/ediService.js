@@ -134,6 +134,17 @@ const getValidatedMaterials = async () => {
 
 };
 
+
+const commitValidatedMaterial = async (batchId, partId) => {
+
+    return await ediRepository.commitValidatedMaterial(
+        batchId,
+        partId
+    );
+
+};
+
+
 const bypassMaterial = async (data) => {
 
     const {
@@ -399,6 +410,7 @@ module.exports = {
     validateQuantity,
     getMaterialStatus,
     getValidatedMaterials,
+    commitValidatedMaterial,
     bypassMaterial,
     sampleCollection,
     getIQCHoldList,

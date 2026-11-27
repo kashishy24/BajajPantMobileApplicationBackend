@@ -54,6 +54,12 @@ router.get(
     ediController.getValidatedMaterials
 );
 
+
+router.post(
+    "/commit",
+    ediController.commitValidatedMaterial
+);
+
 router.get(
     "/material-status/:partID",
     ediController.getMaterialStatus

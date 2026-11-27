@@ -180,6 +180,47 @@ const getValidatedMaterials = async (
     }
 };
 
+const commitValidatedMaterial = async (req, res) => {
+    try {
+
+        const { BatchID, PartID } = req.body;
+
+        if (!BatchID || !PartID) {
+            return errorResponse(
+                res,
+                "BatchID and PartID are required"
+            );
+        }
+
+        const updatedCount =
+            await ediService.commitValidatedMaterial(
+                BatchID,
+                PartID
+            );
+
+        if (updatedCount === 0) {
+            return errorResponse(
+                res,
+                "No matching audit record found with Status 1"
+            );
+        }
+
+        return successResponse(
+            res,
+            { updatedCount },
+            "Material committed successfully"
+        );
+
+    } catch (error) {
+
+        return errorResponse(
+            res,
+            error.message
+        );
+
+    }
+};
+
 const bypassMaterial = async (req, res) => {
     try {
 
@@ -463,6 +504,7 @@ module.exports = {
     getMaterialStatus,
     validateQuantity,
     getValidatedMaterials,
+    commitValidatedMaterial,
     bypassMaterial,
     confirmIQC,
     sampleCollection,   
