@@ -2708,6 +2708,50 @@ const bypassMaterial = async (
         WHERE
             PartID = @PartID
     `);
+
+    //==================================================
+    // Raise Notification
+    //==================================================
+
+    const notificationRequest = new sql.Request();
+
+    notificationRequest.input(
+        "NotificationDesc",
+        sql.NVarChar(sql.MAX),
+        `Material bypassed for PartID ${partId} (EDI: ${ediNumber}, Batch: ${BatchID}, Qty: ${ValidatedQty}). Moved to Store.`
+    );
+    notificationRequest.input("RaiseBy", sql.NVarChar(50), validatedBy);
+    notificationRequest.input("Category", sql.NVarChar(50), "Material");
+    notificationRequest.input("LineID", sql.Int, null);   // see note below
+    notificationRequest.input("StationID", sql.Int, null);  // nullable
+    notificationRequest.input("Role", sql.NVarChar(50), "Supervisor");
+    notificationRequest.input("Status", sql.Int, 1);        // 1 = Open
+
+    await notificationRequest.query(`
+        INSERT INTO NotificationManagement
+        (
+            NotificationDesc,
+            TimeStamp,
+            RaiseBy,
+            Category,
+            LineID,
+            StationID,
+            Role,
+            Status
+        )
+        VALUES
+        (
+            @NotificationDesc,
+            GETDATE(),
+            @RaiseBy,
+            @Category,
+            @LineID,
+            @StationID,
+            @Role,
+            @Status
+        )
+    `);
+
     return {
         rowsAffected: result.rowsAffected[0]
     };
