@@ -810,6 +810,11 @@ const storeMaterial = async (
                 )
             `);
 
+        // Create IQC execution only when status is 3
+        if (status === 3) {
+            await createExecuteIQC(ediNumber, partId);
+        }
+
 
         // --------------------------------------------------------
         // Get Batch Details
