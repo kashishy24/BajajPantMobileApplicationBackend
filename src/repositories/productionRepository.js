@@ -124,7 +124,7 @@ const createTicketNotifySubmit = async ({
     request.input("UserID", sql.NVarChar(50), userId);
     request.input("ReasonID", sql.Int, reasonId);
     request.input("Remark", sql.NVarChar(sql.MAX), remark ?? null);
-    request.input("ExpectedClosure", sql.Date, expectedClosure ?? null);
+    request.input("ExpectedClosure", sql.DateTime, expectedClosure ?? null);
     request.input("ActionBy", sql.NVarChar(50), actionBy);
     request.input("Role", sql.NVarChar(50), role);
 
@@ -2590,7 +2590,7 @@ const updateTicket = async ({
     request.input("RaiseBy", sql.NVarChar(100), raiseBy);
     request.input("ReasonID", sql.Int, reasonId);
     request.input("Remark", sql.NVarChar(sql.MAX), remark ?? null);
-    request.input("ExpectedClosure", sql.Date, expectedClosure ?? null);
+    request.input("ExpectedClosure", sql.DateTime, expectedClosure ?? null);
     request.input("ActionBy", sql.NVarChar(50), actionBy);
     request.input("Role", sql.NVarChar(50), role);
 

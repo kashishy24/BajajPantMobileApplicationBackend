@@ -173,7 +173,7 @@ const closeBreakdown = async (payload) => {
             -- ticket data (temp store)
             DECLARE @TicketID INT = NULL, @TLineID INT, @TStationID INT, @TActivityID INT;
             DECLARE @TPartID NVARCHAR(20), @TEquipmentID INT, @TEngineNo NVARCHAR(14);
-            DECLARE @TRaiseBy NVARCHAR(50), @TExpectedClosure DATE;
+            DECLARE @TRaiseBy NVARCHAR(50), @TExpectedClosure DATETIME;
             DECLARE @NextSeqNo INT, @Department NVARCHAR(50);
             
             SELECT

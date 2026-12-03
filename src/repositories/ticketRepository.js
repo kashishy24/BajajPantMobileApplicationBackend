@@ -463,7 +463,7 @@ const createIPQCHold = async ({
 
     request.input(
         "ExpectedClosure",
-        sql.Date,
+        sql.DateTime,
         expectedClosure ?? null
     );
 
@@ -1634,7 +1634,7 @@ const createFQCHold = async ({
     request.input("EquipmentID", sql.Int, equipmentId ?? null);
     request.input("BreakdownID", sql.Int, breakdownId ?? null);
     request.input("EngineNo", sql.NVarChar(14), engineNo ?? null);
-    request.input("ExpectedClosure", sql.Date, expectedClosure ?? null);
+    request.input("ExpectedClosure", sql.DateTime, expectedClosure ?? null);
     request.input("UserID", sql.NVarChar(50), userId);
     request.input("ActionBy", sql.NVarChar(50), actionBy);
     request.input("DocumentID", sql.Int, documentId);
