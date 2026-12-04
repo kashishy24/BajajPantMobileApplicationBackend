@@ -392,7 +392,8 @@ const getTicketDetails = async (ticketId) => {
     request.input("TicketID", sql.Int, ticketId);
  
     const result = await request.query(`
-                SELECT
+          /* 1) Ticket tracking rows (no escalation join, so no duplication) */
+        SELECT
             TM.UID,
             TM.TicketID,
             TM.TimeStamp,
@@ -413,27 +414,86 @@ const getTicketDetails = async (ticketId) => {
             TM.ExpectedClosure,
             TM.TicketStatus,
             TM.UpdatedBy AS RemarkedBy,
-            U.UserName As updateByName,
-            U.DepartmentID As UpdateByDepartment,
-            D.DepartmentName As UpdateByDepartmentName,
-
-            /* NEW: ActionBy of the latest tracking row for this ticket */
+            U.UserName AS updateByName,
+            U.DepartmentID AS UpdateByDepartment,
+            D.DepartmentName AS UpdateByDepartmentName,
             (
-                SELECT TOP 1 L.ActionBy
-                FROM TicketManagement L
-                WHERE L.TicketID = TM.TicketID
-                ORDER BY L.TrackingSeqNo DESC
+                SELECT TOP 1 LT.ActionBy
+                FROM TicketManagement LT
+                WHERE LT.TicketID = TM.TicketID
+                ORDER BY LT.TrackingSeqNo DESC
             ) AS LastActionBy
         FROM TicketManagement TM
-        inner JOIN Config_User U ON TM.UpdatedBy = U.UserID
-        inner JOIN Config_Department D ON U.DepartmentID = D.DepartmentID
-        inner Join Config_Line L ON TM.LineID = L.LineID
-        inner Join Config_Station S ON TM.StationID = S.StationID
+        INNER JOIN Config_User U ON TM.UpdatedBy = U.UserID
+        INNER JOIN Config_Department D ON U.DepartmentID = D.DepartmentID
+        INNER JOIN Config_Line L ON TM.LineID = L.LineID
+        INNER JOIN Config_Station S ON TM.StationID = S.StationID
         WHERE TM.TicketID = @TicketID
+        ORDER BY TM.TrackingSeqNo;
+
+        /* 2) Every escalation for this ticket */
+        SELECT
+            TE.UID,
+            TE.TicketID,
+            TE.EscalationBy,
+            EB.UserName AS EscalationByName,
+            TE.EscalationTo,
+            ET.UserName AS EscalationToName,
+            ET.EmailID AS EscalationToEmail,
+            TE.EscalationRemark,
+            TE.EscalationAt,
+            TE.EscalationToRemark
+        FROM TicketEscalation TE
+        LEFT JOIN Config_User EB ON TE.EscalationBy = EB.UserID
+        LEFT JOIN Config_User ET ON TE.EscalationTo = ET.UserID
+        WHERE TE.TicketID = @TicketID
+        ORDER BY TE.EscalationAt ASC;
     `);
  
-    return result.recordset;
+        return {
+        ticketDetails: result.recordsets[0],
+        escalations: result.recordsets[1]
+    };
 };
+
+        //        SELECT
+        //     TM.UID,
+        //     TM.TicketID,
+        //     TM.TimeStamp,
+        //     TM.LineID,
+        //     L.LineName,
+        //     TM.StationID,
+        //     S.StationName,
+        //     TM.ActivityID,
+        //     TM.PartID,
+        //     TM.EquipmentID,
+        //     TM.BreakdownID,
+        //     TM.EngineNo,
+        //     TM.RaiseBy,
+        //     TM.Reason,
+        //     TM.ActionBy,
+        //     TM.Remark,
+        //     TM.TrackingSeqNo,
+        //     TM.ExpectedClosure,
+        //     TM.TicketStatus,
+        //     TM.UpdatedBy AS RemarkedBy,
+        //     U.UserName As updateByName,
+        //     U.DepartmentID As UpdateByDepartment,
+        //     D.DepartmentName As UpdateByDepartmentName,
+
+        //     /* NEW: ActionBy of the latest tracking row for this ticket */
+        //     (
+        //         SELECT TOP 1 L.ActionBy
+        //         FROM TicketManagement L
+        //         WHERE L.TicketID = TM.TicketID
+        //         ORDER BY L.TrackingSeqNo DESC
+        //     ) AS LastActionBy
+        // FROM TicketManagement TM
+        // inner JOIN Config_User U ON TM.UpdatedBy = U.UserID
+        // inner JOIN Config_Department D ON U.DepartmentID = D.DepartmentID
+        // inner Join Config_Line L ON TM.LineID = L.LineID
+        // inner Join Config_Station S ON TM.StationID = S.StationID
+        // WHERE TM.TicketID = @TicketID
  
 const openTicketNotify = async ({
     ticketId,

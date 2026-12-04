@@ -2412,7 +2412,6 @@ const getValidatedMaterials = async () => {
     return result.recordset;
 };
 
-
 const commitValidatedMaterial = async (batchId, partId) => {
 
     const request = new sql.Request();
@@ -2430,7 +2429,6 @@ const commitValidatedMaterial = async (batchId, partId) => {
 
     return result.rowsAffected[0];
 };
-
 
 const bypassMaterial = async (
     ediNumber,

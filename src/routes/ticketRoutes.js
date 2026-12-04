@@ -76,4 +76,14 @@ router.post(
     ticketController.createFQCHold
 );
 
+router.post(
+    "/escalate",
+    ticketController.escalateTicket
+);
+
+router.get(
+    "/userListForEscalation",
+    ticketController.getUserListForEscalation
+);
+
 module.exports = router;

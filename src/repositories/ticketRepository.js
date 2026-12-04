@@ -2048,6 +2048,129 @@ const createFQCHold = async ({
     };
 };
 
+const getTicketInfo = async (ticketId) => {
+    const request = new sql.Request();
+    request.input("TicketID", sql.Int, ticketId);
+
+    const result = await request.query(`
+        SELECT TOP 1
+            t.TicketID,
+            t.Reason,
+            t.LineID,
+            t.StationID,
+            a.ActionBy
+        FROM TicketManagement t
+        OUTER APPLY (
+            SELECT TOP 1 ActionBy
+            FROM TicketManagement
+            WHERE TicketID = t.TicketID
+              AND ActionBy IS NOT NULL
+            ORDER BY UID DESC
+        ) a
+        WHERE t.TicketID = @TicketID
+        ORDER BY t.UID ASC;
+    `);
+
+    return result.recordset[0] || null;
+};
+
+const getUsersByIds = async (userIds) => {
+    const request = new sql.Request();
+
+    const placeholders = userIds.map((id, i) => {
+        request.input(`u${i}`, sql.NVarChar(50), id);
+        return `@u${i}`;
+    });
+
+    const result = await request.query(`
+        SELECT UserID, UserName, EmailID
+        FROM Config_User
+        WHERE UserID IN (${placeholders.join(",")});
+    `);
+
+    return result.recordset;
+};
+
+// Saves one TicketEscalation row per recipient + one notification, atomically
+const saveEscalation = async ({
+    ticketId,
+    escalatedBy,
+    escalatedByName,
+    recipients,
+    remark,
+    escalatedAt,
+    ticket
+}) => {
+    const transaction = new sql.Transaction();
+
+    try {
+        await transaction.begin();
+
+        for (const user of recipients) {
+            const request = new sql.Request(transaction);
+
+            request.input("TicketID", sql.Int, ticketId);
+            request.input("EscalationBy", sql.NVarChar(50), escalatedBy);
+            request.input("EscalationTo", sql.NVarChar(50), user.UserID);
+            request.input("EscalationRemark", sql.NVarChar(sql.MAX), remark);
+            request.input("EscalationAt", sql.DateTime, escalatedAt);
+
+            await request.query(`
+                INSERT INTO TicketEscalation
+                (TicketID, EscalationBy, EscalationTo, EscalationRemark, EscalationAt)
+                VALUES
+                (@TicketID, @EscalationBy, @EscalationTo, @EscalationRemark, @EscalationAt);
+            `);
+        }
+
+        // In-app notification for the ticket's ActionBy supervisor
+        const names = recipients.map((u) => u.UserName).join(", ");
+        const desc = `Ticket #${ticketId} has been escalated by ${escalatedByName} to ${names}`;
+
+        const notify = new sql.Request(transaction);
+        notify.input("NotificationDesc", sql.NVarChar(sql.MAX), desc);
+        notify.input("RaiseBy", sql.NVarChar(50), escalatedBy);
+        notify.input("Category", sql.NVarChar(50), ticket.ActionBy);
+        notify.input("LineID", sql.Int, ticket.LineID);
+        notify.input("StationID", sql.Int, ticket.StationID);
+        notify.input("Role", sql.NVarChar(50), "Supervisor");
+
+        await notify.query(`
+            INSERT INTO NotificationManagement
+            (NotificationDesc, TimeStamp, RaiseBy, Category, LineID, StationID, Role, Status)
+            VALUES
+            (@NotificationDesc, GETDATE(), @RaiseBy, @Category, @LineID, @StationID, @Role, 1);
+        `);
+
+        await transaction.commit();
+    } catch (error) {
+        await transaction.rollback();
+        throw error;
+    }
+};
+
+const getUserListForEscalation = async () => {
+
+    const result = await new sql.Request().query(`
+        SELECT
+            U.UserID,
+            U.UserName,
+            U.EmailID,
+            D.DepartmentName AS Department,
+            R.RoleName AS Role
+        FROM Config_User U
+        INNER JOIN Config_Department D
+            ON U.DepartmentID = D.DepartmentID
+        INNER JOIN Config_Role R
+            ON U.DepartmentRoleID = R.RoleID
+        WHERE R.RoleName = 'Manager'
+        ORDER BY U.UserName
+    `);
+
+    return result.recordset;
+
+};
+
 module.exports = {
     getStations,
     getLines,
@@ -2061,5 +2184,9 @@ module.exports = {
     closeNotifications,
     createIPQCHold,
     confirmIPQCHold,
-    createFQCHold
+    createFQCHold,
+    getTicketInfo,
+    getUsersByIds,
+    saveEscalation,
+    getUserListForEscalation
 };

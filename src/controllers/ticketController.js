@@ -632,6 +632,52 @@ const createFQCHold = async (req, res) => {
     }
 };
 
+const escalateTicket = async (req, res) => {
+
+    try {
+
+        const result = await ticketService.escalateTicket(req.body);
+
+        return successResponse(
+            res,
+            result,
+            "Ticket Escalated Successfully"
+        );
+
+    } catch (error) {
+
+        return errorResponse(
+            res,
+            error.message
+        );
+
+    }
+
+};
+
+const getUserListForEscalation = async (req, res) => {
+
+    try {
+
+        const users = await ticketService.getUserListForEscalation();
+
+        return successResponse(
+            res,
+            users,
+            "Escalation User List Fetched Successfully"
+        );
+
+    } catch (error) {
+
+        return errorResponse(
+            res,
+            error.message
+        );
+
+    }
+
+};
+
 module.exports = {
     getStations,
     getLines,
@@ -645,5 +691,7 @@ module.exports = {
     closeNotifications,
     createIPQCHold,
     confirmIPQCHold,
-    createFQCHold
+    createFQCHold,
+    escalateTicket,
+    getUserListForEscalation
 };
